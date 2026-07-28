@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>بوابة نتيجة الثانوية العامة</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Amiri:wght@400;700&family=Reem+Kufi:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root{
+    --paper:#F7F1E1;
+    --paper-dark:#EDE3C8;
+    --ink:#1C2B45;
+    --ink-soft:#3B4A66;
+    --navy:#122544;
+    --navy-deep:#0B1830;
+    --gold:#B8912F;
+    --gold-light:#D9B75C;
+    --seal-red:#7A2727;
+    --pass:#2F6B4F;
+    --fail:#8A2E2E;
+    --shadow: 0 18px 40px -18px rgba(11,24,48,.45);
+  }
+
+  *{ box-sizing:border-box; }
+
+  body{
+    margin:0;
+    min-height:100vh;
+    font-family:'Cairo', sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(1200px 600px at 15% -10%, rgba(184,145,47,.10), transparent 60%),
+      radial-gradient(1200px 700px at 105% 10%, rgba(18,37,68,.10), transparent 55%),
+      var(--paper);
+    background-attachment:fixed;
+    padding:28px 16px 60px;
+  }
+
+  /* subtle paper grain via layered gradients */
+  body::before{
+    content:"";
+    position:fixed; inset:0;
+    background-image:
+      repeating-linear-gradient(0deg, rgba(28,43,69,.025) 0px, rgba(28,43,69,.025) 1px, transparent 1px, transparent 3px);
+    pointer-events:none;
+    z-index:0;
+  }
+
+  .wrap{
+    position:relative;
+    z-index:1;
+    max-width:880px;
+    margin:0 auto;
+  }
+
+  /* ---------- Header / letterhead ---------- */
+  header{
+    text-align:center;
+    margin-bottom:26px;
+  }
+  .crest{
+    width:64px; height:64px;
+    margin:0 auto 10px;
+    border-radius:50%;
+    background:conic-gradient(from 220deg, var(--gold-light), var(--gold), #8f6c1c, var(--gold-light));
+    display:flex; align-items:center; justify-content:center;
+    box-shadow: var(--shadow), inset 0 0 0 3px rgba(247,241,225,.55);
+  }
+  .crest svg{ width:32px; height:32px; }
+  header .eyebrow{
+    font-family:'Reem Kufi', sans-serif;
+    letter-spacing:.12em;
+    font-size:12.5px;
+    color:var(--gold);
+    text-transform:none;
+    margin-bottom:6px;
+  }
+  header h1{
+    font-family:'Amiri', serif;
+    font-weight:700;
+    font-size:clamp(26px, 4.4vw, 38px);
+    margin:0 0 6px;
+    color:var(--navy);
+  }
+  header p.sub{
+    margin:0;
+    color:var(--ink-soft);
+    font-size:14.5px;
+  }
+  header .rule{
+    width:120px; height:3px; margin:14px auto 0;
+    background:linear-gradient(90deg, transparent, var(--gold), transparent);
+    border-radius:3px;
+  }
+
+  /* ---------- Cards ---------- */
+  .card{
+    background:linear-gradient(180deg, #FFFDF7, var(--paper-dark) 140%);
+    border:1px solid rgba(18,37,68,.10);
+    border-radius:18px;
+    box-shadow:var(--shadow);
+    padding:26px 24px;
+    margin-bottom:22px;
+    position:relative;
+    overflow:hidden;
+  }
+  .card::before{
+    content:"";
+    position:absolute; inset:0 0 auto 0; height:5px;
+    background:linear-gradient(90deg, var(--navy), var(--gold) 50%, var(--navy));
+  }
+
+  /* ---------- Upload zone ---------- */
+  #dropZone{
+    border:2px dashed rgba(18,37,68,.28);
+    border-radius:14px;
+    padding:34px 18px;
+    text-align:center;
+    cursor:pointer;
+    transition:.2s border-color, .2s background;
+    background:rgba(255,255,255,.35);
+  }
+  #dropZone:hover, #dropZone.drag{
+    border-color:var(--gold);
+    background:rgba(184,145,47,.08);
+  }
+  #dropZone .icon{
+    width:46px; height:46px; margin:0 auto 12px;
+    color:var(--navy);
+    opacity:.75;
+  }
+  #dropZone .icon svg{ width:100%; height:100%; }
+  #dropZone strong{ color:var(--navy); font-size:16px; }
+  #dropZone .hint{ font-size:13px; color:var(--ink-soft); margin-top:6px; }
+  #fileInput{ display:none; }
+
+  #fileStatus{
+    display:none;
+    align-items:center;
+    gap:12px;
+    margin-top:16px;
+    font-size:14px;
+    color:var(--ink-soft);
+    background:rgba(47,107,79,.08);
+    border:1px solid rgba(47,107,79,.25);
+    padding:10px 14px;
+    border-radius:10px;
+  }
+  #fileStatus.show{ display:flex; }
+  #fileStatus .dot{
+    width:9px; height:9px; border-radius:50%;
+    background:var(--pass); flex:none;
+  }
+  #fileStatus b{ color:var(--navy); }
+
+  .spinner{
+    width:16px; height:16px;
+    border:2px solid rgba(18,37,68,.2);
+    border-top-color:var(--navy);
+    border-radius:50%;
+    animation:spin .7s linear infinite;
+    flex:none;
+  }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+
+  /* ---------- Search ---------- */
+  #searchSection{ display:none; }
+  #searchSection.show{ display:block; }
+
+  .search-row{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+  }
+  #searchInput{
+    flex:1 1 220px;
+    font-family:'Cairo', sans-serif;
+    font-size:15.5px;
+    padding:13px 16px;
+    border-radius:11px;
+    border:1.5px solid rgba(18,37,68,.20);
+    background:#fffef9;
+    color:var(--ink);
+    outline:none;
+    transition:.15s border-color, .15s box-shadow;
+  }
+  #searchInput::placeholder{ color:#8b93a3; }
+  #searchInput:focus{
+    border-color:var(--gold);
+    box-shadow:0 0 0 4px rgba(184,145,47,.14);
+  }
+  #searchBtn{
+    font-family:'Cairo', sans-serif;
+    font-weight:700;
+    font-size:15px;
+    padding:13px 26px;
+    border:none;
+    border-radius:11px;
+    background:linear-gradient(180deg, var(--navy), var(--navy-deep));
+    color:var(--paper);
+    cursor:pointer;
+    box-shadow:0 10px 22px -10px rgba(11,24,48,.55);
+    transition:.15s transform, .15s box-shadow;
+    display:flex; align-items:center; gap:8px;
+  }
+  #searchBtn:hover{ transform:translateY(-1px); box-shadow:0 14px 26px -10px rgba(11,24,48,.6); }
+  #searchBtn:active{ transform:translateY(0); }
+  #searchBtn svg{ width:17px; height:17px; }
+
+  .search-meta{
+    margin-top:10px;
+    font-size:12.5px;
+    color:var(--ink-soft);
+  }
+
+  /* ---------- Result ---------- */
+  #resultArea{ margin-top:8px; }
+
+  .not-found{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    text-align:center;
+    padding:26px 10px 6px;
+    color:var(--fail);
+  }
+  .not-found .icon{ width:44px; height:44px; margin-bottom:10px; }
+  .not-found strong{ font-size:17px; display:block; margin-bottom:4px; }
+  .not-found span{ font-size:13.5px; color:var(--ink-soft); }
+
+  .result-card{
+    border:1px solid rgba(18,37,68,.12);
+    border-radius:16px;
+    padding:0;
+    overflow:hidden;
+    background:#fffef9;
+    box-shadow:var(--shadow);
+  }
+  .result-head{
+    padding:20px 22px 18px;
+    background:linear-gradient(135deg, var(--navy) 0%, var(--navy-deep) 100%);
+    color:var(--paper);
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    gap:14px;
+    position:relative;
+  }
+  .result-head::after{
+    content:"";
+    position:absolute; left:0; right:0; bottom:-1px; height:8px;
+    background:repeating-linear-gradient(-45deg, var(--gold) 0 10px, transparent 10px 20px);
+    opacity:.55;
+  }
+  .result-head .name{
+    font-family:'Amiri', serif;
+    font-size:clamp(19px,3.4vw,24px);
+    font-weight:700;
+    line-height:1.35;
+  }
+  .result-head .seat{
+    font-size:12.5px;
+    opacity:.8;
+    margin-top:6px;
+    letter-spacing:.03em;
+  }
+  .status-chip{
+    flex:none;
+    font-size:12.5px;
+    font-weight:700;
+    padding:7px 14px;
+    border-radius:999px;
+    white-space:nowrap;
+    backdrop-filter:blur(2px);
+  }
+  .status-chip.pass{ background:rgba(47,107,79,.22); color:#9BE3BB; border:1px solid rgba(155,227,187,.4); }
+  .status-chip.fail{ background:rgba(138,46,46,.25); color:#F3B4B4; border:1px solid rgba(243,180,180,.45); }
+  .status-chip.other{ background:rgba(184,145,47,.25); color:#F3D98B; border:1px solid rgba(243,217,139,.4); }
+
+  .result-body{
+    padding:22px;
+    display:grid;
+    grid-template-columns:repeat(3, 1fr);
+    gap:14px;
+  }
+  @media (max-width:560px){
+    .result-body{ grid-template-columns:1fr 1fr; }
+  }
+
+  .stat{
+    background:var(--paper);
+    border:1px solid rgba(18,37,68,.08);
+    border-radius:12px;
+    padding:14px 12px;
+    text-align:center;
+  }
+  .stat .label{
+    font-size:11.5px;
+    color:var(--ink-soft);
+    margin-bottom:6px;
+  }
+  .stat .value{
+    font-family:'Amiri', serif;
+    font-weight:700;
+    font-size:20px;
+    color:var(--navy);
+  }
+  .stat.grade .value{ color:var(--gold); }
+  .stat.wide{ grid-column:1 / -1; }
+
+  .percent-track{
+    margin-top:6px;
+    height:8px;
+    border-radius:999px;
+    background:rgba(18,37,68,.08);
+    overflow:hidden;
+  }
+  .percent-fill{
+    height:100%;
+    border-radius:999px;
+    background:linear-gradient(90deg, var(--gold), var(--gold-light));
+    transition:width .6s ease;
+  }
+
+  footer{
+    text-align:center;
+    font-size:12px;
+    color:var(--ink-soft);
+    margin-top:30px;
+    opacity:.8;
+  }
+
+  .privacy-note{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    font-size:12.5px;
+    color:var(--ink-soft);
+    margin-top:14px;
+    justify-content:center;
+  }
+  .privacy-note svg{ width:14px; height:14px; flex:none; opacity:.7; }
+
+  .reset-link{
+    background:none; border:none;
+    color:var(--navy);
+    font-family:'Cairo', sans-serif;
+    font-size:12.5px;
+    text-decoration:underline;
+    cursor:pointer;
+    padding:0;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="crest">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#122544" stroke-width="1.7"><path d="M12 2 3 6v6c0 5 3.8 8.4 9 10 5.2-1.6 9-5 9-10V6l-9-4Z" stroke-linejoin="round"/><path d="m8.5 12 2.4 2.4L15.5 9.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+    <div class="eyebrow">بوابة الاستعلام الإلكترونية</div>
+    <h1>نتيجة الثانوية العامة</h1>
+    <p class="sub">ارفع ملف النتيجة، وابحث برقم الجلوس أو بالاسم الرباعي</p>
+    <div class="rule"></div>
+  </header>
+
+  <!-- Upload card -->
+  <section class="card" id="uploadCard">
+    <div id="dropZone">
+      <div class="icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 16V4M12 4 7 9M12 4l5 5" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <strong>اضغط لاختيار ملف Excel أو اسحبه هنا</strong>
+      <div class="hint">صيغة .xlsx — تتم كل المعالجة داخل متصفحك فقط، ولا تُرسَل بياناتك لأي خادم</div>
+      <input type="file" id="fileInput" accept=".xlsx,.xls">
+    </div>
+    <div id="fileStatus">
+      <div class="spinner" id="fileSpinner"></div>
+      <div class="dot" id="fileDot" style="display:none;"></div>
+      <span id="fileStatusText">جارٍ التحميل...</span>
+    </div>
+  </section>
+
+  <!-- Search card -->
+  <section class="card" id="searchSection">
+    <div class="search-row">
+      <input type="text" id="searchInput" placeholder="اكتب رقم الجلوس أو الاسم الرباعي...">
+      <button id="searchBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3" stroke-linecap="round"/></svg>
+        بحث
+      </button>
+    </div>
+    <div class="search-meta" id="searchMeta"></div>
+  </section>
+
+  <div id="resultArea"></div>
+
+  <footer>
+    <div class="privacy-note">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3" stroke-linecap="round"/></svg>
+      بياناتك تبقى داخل متصفحك ولا تُخزَّن أو تُرسَل لأي مكان
+    </div>
+  </footer>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  const dropZone   = document.getElementById('dropZone');
+  const fileInput  = document.getElementById('fileInput');
+  const fileStatus = document.getElementById('fileStatus');
+  const fileSpinner= document.getElementById('fileSpinner');
+  const fileDot    = document.getElementById('fileDot');
+  const fileStatusText = document.getElementById('fileStatusText');
+  const searchSection  = document.getElementById('searchSection');
+  const searchInput    = document.getElementById('searchInput');
+  const searchBtn      = document.getElementById('searchBtn');
+  const searchMeta     = document.getElementById('searchMeta');
+  const resultArea     = document.getElementById('resultArea');
+
+  let records = [];          // normalized records
+  let bySeat = new Map();    // seating_no -> record
+
+  // ---------- header detection ----------
+  const HEADER_MAP = {
+    seat: ['seating_no','seatno','seat_no','رقم الجلوس','رقم جلوس','رقمالجلوس','no_seat','جلوس'],
+    name: ['arabic_name','name','student_name','الاسم','الاسم الرباعي','اسم الطالب','اسمالطالب'],
+    total: ['total_degree','total','degree','total_marks','المجموع','مجموع الدرجات','اجمالي الدرجات'],
+    status: ['student_case_desc','status','case','case_desc','الحالة','حالة الطالب']
+  };
+
+  function normalizeHeader(h){
+    return String(h||'').trim().toLowerCase().replace(/\s+/g,'_');
+  }
+
+  function detectColumns(headerRow){
+    const map = {};
+    const normalized = headerRow.map(h => normalizeHeader(h));
+    for (const key in HEADER_MAP){
+      const candidates = HEADER_MAP[key].map(c => normalizeHeader(c));
+      let idx = normalized.findIndex(h => candidates.includes(h));
+      if (idx === -1){
+        // fallback: partial contains match
+        idx = normalized.findIndex(h => candidates.some(c => h.includes(c) || c.includes(h)));
+      }
+      map[key] = idx;
+    }
+    return map;
+  }
+
+  // ---------- Arabic text normalization for search ----------
+  function normalizeArabic(str){
+    return String(str||'')
+      .replace(/[\u064B-\u065F\u0670]/g,'')          // remove tashkeel
+      .replace(/[إأآا]/g,'ا')
+      .replace(/ى/g,'ي')
+      .replace(/ة/g,'ه')
+      .replace(/ؤ/g,'و')
+      .replace(/ئ/g,'ي')
+      .replace(/\s+/g,' ')
+      .trim()
+      .toLowerCase();
+  }
+
+  function gradeFromPercent(pct){
+    if (pct >= 85) return 'ممتاز';
+    if (pct >= 75) return 'جيد جدًا';
+    if (pct >= 65) return 'جيد';
+    if (pct >= 50) return 'مقبول';
+    return 'ضعيف';
+  }
+
+  function statusClass(statusText){
+    const s = normalizeArabic(statusText);
+    if (s.includes('ناجح')) return 'pass';
+    if (s.includes('راسب') || s.includes('دور ثان') || s.includes('باق')) return 'fail';
+    return 'other';
+  }
+
+  // ---------- file handling ----------
+  dropZone.addEventListener('click', () => fileInput.click());
+  dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag'); });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag'));
+  dropZone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropZone.classList.remove('drag');
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+  });
+  fileInput.addEventListener('change', e => {
+    if (e.target.files && e.target.files[0]) handleFile(e.target.files[0]);
+  });
+
+  function setStatus(text, loading){
+    fileStatus.classList.add('show');
+    fileStatusText.textContent = text;
+    fileSpinner.style.display = loading ? 'inline-block' : 'none';
+    fileDot.style.display = loading ? 'none' : 'inline-block';
+  }
+
+  function handleFile(file){
+    if (!/\.(xlsx|xls)$/i.test(file.name)){
+      setStatus('صيغة الملف غير مدعومة، الرجاء اختيار ملف Excel (.xlsx)', false);
+      fileDot.style.background = 'var(--fail)';
+      return;
+    }
+    setStatus('جارٍ قراءة الملف "' + file.name + '"...', true);
+    searchSection.classList.remove('show');
+    resultArea.innerHTML = '';
+
+    const reader = new FileReader();
+    reader.onerror = () => setStatus('تعذّرت قراءة الملف، حاول مرة أخرى', false);
+    reader.onload = function(e){
+      // slight delay so the loading UI paints before the heavy parse
+      setTimeout(() => {
+        try{
+          processWorkbook(e.target.result, file.name);
+        }catch(err){
+          console.error(err);
+          setStatus('حدث خطأ أثناء معالجة الملف: ' + err.message, false);
+        }
+      }, 30);
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  function processWorkbook(arrayBuffer, fileName){
+    setStatus('جارٍ تحليل بيانات الطلاب...', true);
+    const wb = XLSX.read(arrayBuffer, { type:'array' });
+    const sheetName = wb.SheetNames[0];
+    const sheet = wb.Sheets[sheetName];
+    const rows = XLSX.utils.sheet_to_json(sheet, { header:1, raw:true, defval:'' });
+
+    if (!rows.length){
+      setStatus('الملف فارغ أو لا يحتوي على بيانات', false);
+      return;
+    }
+
+    const headerRow = rows[0];
+    const cols = detectColumns(headerRow);
+
+    if (cols.name === -1 || cols.seat === -1){
+      setStatus('تعذّر التعرّف على أعمدة "الاسم" و"رقم الجلوس" في الملف', false);
+      return;
+    }
+
+    records = [];
+    bySeat = new Map();
+
+    for (let i = 1; i < rows.length; i++){
+      const r = rows[i];
+      if (!r || r.length === 0) continue;
+      const seat = cols.seat > -1 ? String(r[cols.seat] ?? '').trim() : '';
+      const name = cols.name > -1 ? String(r[cols.name] ?? '').trim() : '';
+      if (!seat && !name) continue;
+
+      const totalRaw = cols.total > -1 ? r[cols.total] : '';
+      const total = parseFloat(totalRaw);
+      const status = cols.status > -1 ? String(r[cols.status] ?? '').trim() : '';
+
+      const rec = {
+        seat,
+        name,
+        total: isNaN(total) ? null : total,
+        status,
+        normName: normalizeArabic(name)
+      };
+      records.push(rec);
+      if (seat) bySeat.set(seat, rec);
+    }
+
+    setStatus('تم تحميل بيانات ' + records.length.toLocaleString('ar-EG') + ' طالبًا من "' + fileName + '" بنجاح', false);
+    fileDot.style.background = 'var(--pass)';
+    searchSection.classList.add('show');
+    searchMeta.textContent = 'إجمالي السجلات المحمّلة: ' + records.length.toLocaleString('ar-EG');
+    searchInput.focus();
+  }
+
+  // ---------- search ----------
+  function doSearch(){
+    const qRaw = searchInput.value.trim();
+    if (!qRaw){
+      searchInput.focus();
+      return;
+    }
+
+    let match = null;
+
+    // Try seating number exact match first (works even with leading/trailing spaces or numeric formatting)
+    if (bySeat.has(qRaw)){
+      match = bySeat.get(qRaw);
+    } else if (/^\d+$/.test(qRaw)){
+      // try numeric normalization
+      const asNum = String(parseInt(qRaw,10));
+      if (bySeat.has(asNum)) match = bySeat.get(asNum);
+    }
+
+    // Otherwise search by name: all typed tokens must appear in record name
+    if (!match){
+      const q = normalizeArabic(qRaw);
+      const tokens = q.split(' ').filter(Boolean);
+      const found = records.find(rec => tokens.every(t => rec.normName.includes(t)));
+      if (found) match = found;
+    }
+
+    renderResult(match);
+  }
+
+  searchBtn.addEventListener('click', doSearch);
+  searchInput.addEventListener('keydown', e => { if (e.key === 'Enter') doSearch(); });
+
+  function renderResult(rec){
+    if (!rec){
+      resultArea.innerHTML = `
+        <div class="card">
+          <div class="not-found">
+            <div class="icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M8.5 11h5" stroke-linecap="round"/></svg>
+            </div>
+            <strong>الطالب غير موجود</strong>
+            <span>تأكد من رقم الجلوس أو من كتابة الاسم الرباعي بشكل صحيح ثم حاول مرة أخرى</span>
+          </div>
+        </div>`;
+      return;
+    }
+
+    const total = rec.total;
+    const pct = (total !== null) ? (total / 320 * 100) : null;
+    const grade = pct !== null ? gradeFromPercent(pct) : '—';
+    const sClass = statusClass(rec.status);
+
+    resultArea.innerHTML = `
+      <div class="result-card">
+        <div class="result-head">
+          <div>
+            <div class="name">${escapeHtml(rec.name || '—')}</div>
+            <div class="seat">رقم الجلوس: ${escapeHtml(rec.seat || '—')}</div>
+          </div>
+          <div class="status-chip ${sClass}">${escapeHtml(rec.status || '—')}</div>
+        </div>
+        <div class="result-body">
+          <div class="stat">
+            <div class="label">المجموع</div>
+            <div class="value">${total !== null ? total.toLocaleString('ar-EG') : '—'} <span style="font-size:12px;color:var(--ink-soft);">/ 320</span></div>
+          </div>
+          <div class="stat">
+            <div class="label">النسبة المئوية</div>
+            <div class="value">${pct !== null ? pct.toFixed(2) + '٪' : '—'}</div>
+          </div>
+          <div class="stat grade">
+            <div class="label">التقدير</div>
+            <div class="value">${grade}</div>
+          </div>
+          <div class="stat wide">
+            <div class="label" style="margin-bottom:8px;">مستوى النسبة المئوية</div>
+            <div class="percent-track"><div class="percent-fill" style="width:${pct !== null ? Math.max(0,Math.min(100,pct)) : 0}%"></div></div>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function escapeHtml(str){
+    return String(str)
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+      .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  }
+
+})();
+</script>
+</body>
+</html>
